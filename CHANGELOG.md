@@ -2,6 +2,16 @@
 
 Automatically generated from this repository's conventional commits.
 
+## v0.7.0 (2026-11-29)
+
+### Features
+
+- require Home Assistant 2026.11.3
+
+### Fixes
+
+- **climate**: report temperatures through the native_* API
+
 ## v0.6.0 (2026-08-25)
 
 ### Features
