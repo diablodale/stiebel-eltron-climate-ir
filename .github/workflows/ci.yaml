@@ -110,7 +110,7 @@ jobs:
       # of it used by a script that declares no dependencies. The `test` job below
       # keys on the same file and does need every byte.
       - name: Set up uv
-        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: false
 
@@ -129,7 +129,7 @@ jobs:
       # `latest` rather than the version in uv.lock: what a hook does is decided
       # by the `rev` pins in .pre-commit-config.yaml, and prek only runs them.
       - name: Run prek hooks
-        uses: j178/prek-action@4e14d07f9231acabce116ccfca13b13dd9755ece # v3.0.0
+        uses: j178/prek-action@7b101f8338a08d2bd6fdb3625e4e7692428763a3 # v3.1.1
         env:
           SKIP: signing-configured
         with:
@@ -148,7 +148,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock

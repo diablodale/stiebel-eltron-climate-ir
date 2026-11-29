@@ -24,7 +24,7 @@ updates:
       prefix: build
 
   # Dependabot does **not** update the `rev` pins in .pre-commit-config.yaml.
-  # `uv run prek auto-update` is the command for those, run by hand.
+  # `uv run prek update` is the command for those, run by hand.
   - package-ecosystem: uv
     directory: /
     schedule:
@@ -47,7 +47,13 @@ updates:
     # of pytest-homeassistant is what moves it, and Dependabot may still propose
     # that. The `>=` floor in pyproject stays, recording what the code needs
     # rather than what the resolver picks.
+    #
+    # infrared-protocols is held the same way, through the `infrared` extra:
+    # pytest-homeassistant 2026.11.3 requires `infrared-protocols==10.5.0`, the
+    # release that Home Assistant was built against. Dependabot proposed 10.7.0,
+    # which cannot resolve beside it.
     ignore:
       - dependency-name: pytest
+      - dependency-name: infrared-protocols
     commit-message:
       prefix: build
