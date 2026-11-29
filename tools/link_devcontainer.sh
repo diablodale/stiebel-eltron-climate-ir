@@ -65,7 +65,7 @@ link "$ACP35_DIR/tests/custom_components/acp35_bench" \
      "$HA_CORE_DIR/config/custom_components/acp35_bench"
 
 # Nothing is linked into ha-core's test tree any more. The integration tests run on
-# the host, against pytest-homeassistant-custom-component, in the same `uv run
+# the host, against pytest-homeassistant, in the same `uv run
 # pytest` as the unit tests -- see docs/ha_ir_platform/devcontainer.md.
 
 CONFIG="$HA_CORE_DIR/config/configuration.yaml"

@@ -13,7 +13,7 @@ follows
 
 **Development and testing no longer need it.** All 1110 tests, and their coverage,
 run on the host with `uv run pytest` — Home Assistant and its fixtures come from
-`pytest-homeassistant-custom-component`.
+`pytest-homeassistant`.
 
 A real Home Assistant could in principle run on the host too, since `homeassistant`
 is a dev dependency — but `home-assistant-frontend` is not in `uv.lock`, so there
@@ -81,22 +81,18 @@ infrared:
 ## Integration tests do not need this container
 
 They did once. `tests/integration/` now runs on the host, in the same `uv run
-pytest` as everything else, because `pytest-homeassistant-custom-component`
-packages ha-core's own `hass` fixture and `MockConfigEntry`. Nothing is symlinked
+pytest` as everything else, because `pytest-homeassistant`, which ha-core
+publishes, supplies its own `hass` fixture and `MockConfigEntry`. Nothing is symlinked
 into ha-core's test tree, and no `sys.path` manipulation is needed: `pythonpath` in
 `pyproject.toml` puts the repository root where `custom_components.stiebel_eltron_ir`
 resolves, which is the name Home Assistant's loader uses — import it under any other
 name and a second copy of the enums appears, after which `mode is Acp35Mode.COOL`
 fails for no visible reason.
 
-That package pins an exact Home Assistant version (0.13.356 is 2026.8.2), so bumping
-it is how this repo moves to a new Home Assistant, and the tests then run against
-precisely what users will run.
-
-One fixture had to be written locally. `entity_registry_enabled_by_default` lives in
-ha-core's `tests/components/conftest.py`, which the package does not carry — it
-brings the root test fixtures, not the per-domain ones. It is four lines in
-`tests/integration/conftest.py`.
+That package is versioned with Home Assistant and pins that exact release
+(2026.11.3 requires `homeassistant==2026.11.3`), so bumping it is how this repo
+moves to a new Home Assistant, and the tests then run against precisely what users
+will run.
 
 ## Running
 

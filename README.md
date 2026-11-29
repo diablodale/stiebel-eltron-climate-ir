@@ -41,8 +41,8 @@ device.
 
 ## Requirements
 
-- **Home Assistant 2026.8.2 or later.** The infrared entity platform arrived in
-  2026.6; 2026.8.2 is the exact version this integration is developed and tested
+- **Home Assistant 2026.11.3 or later.** The infrared entity platform arrived in
+  2026.6; 2026.11.3 is the exact version this integration is developed and tested
   against, and the floor `hacs.json` declares.
 - **An infrared emitter entity**, provided by some other integration — anything that
   offers an `infrared` entity with the emitter device class. The reference hardware

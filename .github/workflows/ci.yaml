@@ -161,8 +161,8 @@ jobs:
         run: uv sync --locked
 
       # One run covers everything -- codecs, tooling and the Home Assistant
-      # integration -- because pytest-homeassistant-custom-component supplies
-      # ha-core's fixtures. `addopts` deselects the hardware marker, so nothing
+      # integration -- because pytest-homeassistant supplies ha-core's
+      # fixtures. `addopts` deselects the hardware marker, so nothing
       # reaches for the KC868-AG or the appliance.
       #
       # coverage.xml is Cobertura, which Codecov ingests and the badge job reads;

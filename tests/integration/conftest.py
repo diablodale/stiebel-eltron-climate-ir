@@ -1,7 +1,7 @@
 """Fixtures for the Home Assistant integration tests.
 
 These need a running Home Assistant and its test fixtures, both supplied by
-`pytest-homeassistant-custom-component`, which packages ha-core's own. They run
+`pytest-homeassistant`, which ha-core publishes from its own tests. They run
 here, beside the unit tests, in the same `pytest` invocation -- so one run covers
 the whole codebase and the editor's Test Explorer can drive it.
 
@@ -20,7 +20,7 @@ from homeassistant.components.climate import DOMAIN as CLIMATE_DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.stiebel_eltron_ir.const import (
     CONF_EMITTER,
@@ -32,27 +32,6 @@ from custom_components.stiebel_eltron_ir.const import (
 EMITTER_ID = "infrared.test_emitter"
 CLIMATE_ID = "climate.stiebel_eltron_acp_35"
 TIMER_ID = "sensor.stiebel_eltron_acp_35_last_known_timer"
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Load the custom component under test."""
-
-
-@pytest.fixture
-def entity_registry_enabled_by_default() -> Generator[None]:
-    """Enable entities that ship disabled, as ha-core's fixture of this name does.
-
-    Home Assistant defines it in `tests/components/conftest.py`, which
-    pytest-homeassistant-custom-component does not package -- it carries the root
-    test fixtures, not the per-domain ones. The timer sensor is a diagnostic and is
-    disabled by default, so its tests ask for this.
-    """
-    with patch(
-        "homeassistant.helpers.entity.Entity.entity_registry_enabled_default",
-        return_value=True,
-    ):
-        yield
 
 
 @pytest.fixture

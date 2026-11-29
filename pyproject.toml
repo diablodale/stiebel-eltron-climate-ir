@@ -25,19 +25,22 @@ Issues = "https://github.com/diablodale/stiebel-eltron-climate-ir/issues"
 # shim must find them at a stable path, and one pinned version in uv.lock beats a
 # second pin in a hook `rev` that drifts from it.
 #
-# pytest-homeassistant-custom-component packages ha-core's own test fixtures, which
-# is what lets the integration tests run here instead of only inside the
-# devcontainer.
+# pytest-homeassistant is ha-core's own test fixtures, published by ha-core itself,
+# which is what lets the integration tests run here instead of only inside the
+# devcontainer. Its version is the Home Assistant version it was released with.
 #
-# Pinned exactly, not floored. Its own metadata carries `homeassistant==2026.8.2`,
+# Pinned exactly, not floored. Its own metadata carries `homeassistant==2026.11.3`,
 # so this one number decides which Home Assistant the tests prove the integration
 # against -- and a released wheel is immutable, so the pin is as precise as naming a
 # commit. With `>=` a `uv lock --upgrade` would move the mocked Home Assistant with
 # no visible change here; editing this line is how that happens instead.
+#
+# The `infrared` extra carries the exact infrared-protocols release that this Home
+# Assistant was built against, which its infrared platform imports.
 dev = [
   "pytest>=8",
   "pytest-cov>=6",
-  "pytest-homeassistant-custom-component==0.13.356",
+  "pytest-homeassistant[infrared]==2026.11.3",
   "commitizen>=4.18",
   "prek>=0.4",
 ]
@@ -68,7 +71,7 @@ package = false
 testpaths = ["tests"]
 # Every suite runs from here, grouped by what it needs:
 #   tests/unit         nothing but this repo
-#   tests/integration  Home Assistant, supplied by pytest-homeassistant-custom-component
+#   tests/integration  Home Assistant, supplied by pytest-homeassistant
 #   tests/hardware     the KC868-AG and the appliance; deselected by addopts below
 #
 # The codecs are imported as `devices.<model>.protocol`, not through the
@@ -81,6 +84,9 @@ pythonpath = ["custom_components/stiebel_eltron_ir", "tools", "."]
 # receives one is an error under pytest-asyncio's strict mode. ha-core sets this for
 # the same reason.
 asyncio_mode = "auto"
+# Stated rather than left to pytest-asyncio's default, as pytest-homeassistant's
+# README asks: each test gets its own event loop, and so its own Home Assistant.
+asyncio_default_fixture_loop_scope = "function"
 # tests/custom_components holds Home Assistant components used as test fixtures
 # (fake_ir), not tests.
 norecursedirs = ["tests/custom_components"]
@@ -98,7 +104,11 @@ markers = [
 # consenting to it: those tests transmit frames a listening appliance acts on, and
 # they skip unless HW_RESTORE names the state to put the appliance back to. See
 # tests/hardware/conftest.py.
-addopts = "-m 'not hardware'"
+#
+# `-p no:respx` keeps respx's pytest plugin from loading before Home Assistant
+# installs its httpx alias, which pytest-homeassistant requires. respx itself still
+# loads; only its plugin is skipped.
+addopts = "-m 'not hardware' -p no:respx"
 
 [tool.commitizen]
 # `cz_customize` rather than `cz_conventional_commits`, because `commit_parser`

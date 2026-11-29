@@ -58,8 +58,8 @@ uv run pytest                                  # everything, ~1m30s
 uv run pytest tests/unit -p no:homeassistant   # the fast loop, ~3s
 ```
 
-One command runs every suite, because `pytest-homeassistant-custom-component`
-supplies Home Assistant's own test fixtures, pinned to one exact Home Assistant so
+One command runs every suite, because `pytest-homeassistant` supplies Home
+Assistant's own test fixtures, pinned to one exact Home Assistant so
 the tests prove the integration against a known version. There is no separate
 container run.
 
