@@ -19,14 +19,20 @@ from homeassistant.components.climate import (
     ATTR_MIN_TEMP,
     ATTR_TEMPERATURE,
     SERVICE_SET_TEMPERATURE,
+    ClimateEntity,
 )
 from homeassistant.components.climate import (
     DOMAIN as CLIMATE_DOMAIN,
 )
 from homeassistant.const import ATTR_ENTITY_ID, UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.deprecation import (
+    DeprecatedEntityAttr,
+    DeprecatedEntityProperty,
+)
 from homeassistant.util.unit_system import METRIC_SYSTEM, US_CUSTOMARY_SYSTEM
 
+from custom_components.stiebel_eltron_ir.devices.acp35.climate import Acp35Climate
 from custom_components.stiebel_eltron_ir.devices.acp35.protocol import (
     MAX_CELSIUS,
     MAX_FAHRENHEIT,
@@ -50,7 +56,9 @@ async def set_temperature(hass: HomeAssistant, value: float) -> None:
 
 def card(hass: HomeAssistant) -> dict:
     """Return what the card shows, after Home Assistant's own conversion."""
-    return hass.states.get(CLIMATE_ID).attributes
+    state = hass.states.get(CLIMATE_ID)
+    assert state is not None, f"{CLIMATE_ID} is not in the state machine"
+    return state.attributes
 
 
 class TestTheScaleFollowsTheProfile:
@@ -61,7 +69,7 @@ class TestTheScaleFollowsTheProfile:
     ) -> None:
         hass.config.units = METRIC_SYSTEM
         entity = hass.data["climate"].get_entity(CLIMATE_ID)
-        assert entity.temperature_unit is UnitOfTemperature.CELSIUS
+        assert entity.native_temperature_unit is UnitOfTemperature.CELSIUS
         assert (entity.min_temp, entity.max_temp) == (MIN_CELSIUS, MAX_CELSIUS)
 
     async def test_us_customary_profile(
@@ -69,7 +77,7 @@ class TestTheScaleFollowsTheProfile:
     ) -> None:
         hass.config.units = US_CUSTOMARY_SYSTEM
         entity = hass.data["climate"].get_entity(CLIMATE_ID)
-        assert entity.temperature_unit is UnitOfTemperature.FAHRENHEIT
+        assert entity.native_temperature_unit is UnitOfTemperature.FAHRENHEIT
         assert (entity.min_temp, entity.max_temp) == (MIN_FAHRENHEIT, MAX_FAHRENHEIT)
 
     @pytest.mark.parametrize("appliance", ["celsius", "fahrenheit"])
@@ -80,8 +88,35 @@ class TestTheScaleFollowsTheProfile:
         hass.config.units = METRIC_SYSTEM
         await select(hass, appliance)
         entity = hass.data["climate"].get_entity(CLIMATE_ID)
-        assert entity.temperature_unit is UnitOfTemperature.CELSIUS
+        assert entity.native_temperature_unit is UnitOfTemperature.CELSIUS
         assert (entity.min_temp, entity.max_temp) == (MIN_CELSIUS, MAX_CELSIUS)
+
+
+class TestTheNativeTemperatureApi:
+    """Home Assistant 2026.11 renamed the climate temperature members to native_*.
+
+    A subclass that still defines an old name is migrated when the class is
+    created, which logs a deprecation warning on every start, and that migration
+    is removed in 2027.11. The old names are read from ClimateEntity itself, so a
+    member Home Assistant deprecates later is covered without editing this list.
+    """
+
+    DEPRECATED = sorted(
+        name
+        for name, member in vars(ClimateEntity).items()
+        if isinstance(member, DeprecatedEntityProperty | DeprecatedEntityAttr)
+    )
+
+    def test_home_assistant_still_marks_them(self) -> None:
+        """An empty list would make the test below pass for no reason."""
+        assert "temperature_unit" in self.DEPRECATED
+        assert "target_temperature" in self.DEPRECATED
+
+    @pytest.mark.parametrize("name", DEPRECATED)
+    def test_no_deprecated_member_is_defined(self, name: str) -> None:
+        mro = Acp35Climate.__mro__
+        for klass in mro[: mro.index(ClimateEntity)]:
+            assert name not in vars(klass), f"{klass.__qualname__} defines {name}"
 
 
 class TestTheCardHoldsTheNumber:
@@ -241,4 +276,6 @@ class TestCelsiusPairing:
 
         assert before[:7] == after[:7], "b0..b6 unchanged"
         assert card(hass)[ATTR_TEMPERATURE] == 22, "the card is unmoved too"
-        assert hass.states.get(UNIT_ID).state == "fahrenheit"
+        unit = hass.states.get(UNIT_ID)
+        assert unit is not None, f"{UNIT_ID} is not in the state machine"
+        assert unit.state == "fahrenheit"

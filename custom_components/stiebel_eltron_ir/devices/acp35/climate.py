@@ -101,7 +101,7 @@ class Acp35Climate(Acp35Entity, ClimateEntity):
 
     @property
     @override
-    def temperature_unit(self) -> UnitOfTemperature:
+    def native_temperature_unit(self) -> UnitOfTemperature:
         """Return the profile's unit, so Home Assistant does not convert."""
         return self.hass.config.units.temperature_unit
 
@@ -215,7 +215,7 @@ class Acp35Climate(Acp35Entity, ClimateEntity):
 
     @property
     @override
-    def target_temperature(self) -> float:
+    def native_target_temperature(self) -> float:
         """Return the temperature actually being transmitted, in the scale in use.
 
         Dry and auto are pinned to the remote's default. The control is hidden
