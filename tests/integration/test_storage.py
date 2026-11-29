@@ -39,7 +39,7 @@ from custom_components.stiebel_eltron_ir.devices.acp35.state import (
 )
 from custom_components.stiebel_eltron_ir.models import MODELS
 
-from .conftest import CLIMATE_ID, TIMER_ID, build_entry, last_command
+from .conftest import CLIMATE_ID, TIMER_ID, build_entry, last_command, state_of
 
 UNIT_ID = "select.stiebel_eltron_acp_35_appliance_temperature_unit"
 
@@ -128,7 +128,7 @@ class TestItSurvives:
         await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
 
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_FAN_MODE] == "low"
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_FAN_MODE] == "low"
 
     async def test_renaming_an_entity_keeps_the_state(
         self,
@@ -156,7 +156,7 @@ class TestItSurvives:
         await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
 
-        assert hass.states.get(renamed).attributes[ATTR_TEMPERATURE] == 29
+        assert state_of(hass, renamed).attributes[ATTR_TEMPERATURE] == 29
 
     async def test_the_timer_read_out_deliberately_does_not(
         self, hass: HomeAssistant, entry, send_command: AsyncMock, hass_storage
@@ -196,7 +196,7 @@ class TestTheStartingState:
     ) -> None:
         hass.config.units = US_CUSTOMARY_SYSTEM
         await build_entry(hass, emitter)
-        assert hass.states.get(UNIT_ID).state == "fahrenheit"
+        assert state_of(hass, UNIT_ID).state == "fahrenheit"
 
     async def test_a_stored_unit_is_not_overridden_by_the_profile(
         self, hass: HomeAssistant, emitter: str, send_command: AsyncMock, hass_storage
@@ -209,7 +209,7 @@ class TestTheStartingState:
 
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
-        assert hass.states.get(UNIT_ID).state == "fahrenheit"
+        assert state_of(hass, UNIT_ID).state == "fahrenheit"
 
 
 class TestSchemaVersions:
@@ -300,7 +300,7 @@ class TestSchemaVersions:
 
         assert await hass.config_entries.async_setup(config_entry.entry_id)
         await hass.async_block_till_done()
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 26
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 26
 
 
 class TestARefusedPayload:

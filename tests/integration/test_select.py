@@ -26,7 +26,7 @@ from homeassistant.util.unit_system import (
 
 from custom_components.stiebel_eltron_ir.devices.acp35.protocol import Acp35Flag
 
-from .conftest import build_entry, last_command
+from .conftest import build_entry, last_command, state_of
 
 UNIT_ID = "select.stiebel_eltron_acp_35_appliance_temperature_unit"
 
@@ -48,7 +48,7 @@ class TestSetup:
         assert hass.states.get(UNIT_ID) is not None
 
     async def test_options_are_the_two_units(self, hass: HomeAssistant, entry) -> None:
-        assert hass.states.get(UNIT_ID).attributes["options"] == [
+        assert state_of(hass, UNIT_ID).attributes["options"] == [
             "celsius",
             "fahrenheit",
         ]
@@ -71,7 +71,7 @@ class TestInitialValue:
     ) -> None:
         hass.config.units = units
         await build_entry(hass, emitter)
-        assert hass.states.get(UNIT_ID).state == expected
+        assert state_of(hass, UNIT_ID).state == expected
 
 
 class TestTransmission:
@@ -137,7 +137,7 @@ class TestSharedState:
             blocking=True,
         )
         assert last_command(send_command).is_celsius is False
-        assert hass.states.get(UNIT_ID).state == "fahrenheit"
+        assert state_of(hass, UNIT_ID).state == "fahrenheit"
 
     async def test_it_survives_a_restart(
         self, hass: HomeAssistant, entry, send_command: AsyncMock
@@ -145,4 +145,4 @@ class TestSharedState:
         await select(hass, "fahrenheit")
         await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
-        assert hass.states.get(UNIT_ID).state == "fahrenheit"
+        assert state_of(hass, UNIT_ID).state == "fahrenheit"

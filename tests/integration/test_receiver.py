@@ -33,7 +33,7 @@ from custom_components.stiebel_eltron_ir.devices.acp35.protocol import (
 from custom_components.stiebel_eltron_ir.devices.acp35.receiver import handle_signal
 from custom_components.stiebel_eltron_ir.receiver import StiebelEltronIrReceiverSync
 
-from .conftest import CLIMATE_ID, EMITTER_ID, TIMER_ID, last_command
+from .conftest import CLIMATE_ID, EMITTER_ID, TIMER_ID, last_command, state_of
 
 RECEIVER_ID = "infrared.test_receiver"
 
@@ -116,7 +116,7 @@ class TestFollowingTheRemote:
     ) -> None:
         deliver(hass, entry_with_receiver, remote_frame(power=False))
         await hass.async_block_till_done()
-        assert hass.states.get(CLIMATE_ID).state == HVACMode.OFF
+        assert state_of(hass, CLIMATE_ID).state == HVACMode.OFF
 
     async def test_two_presses_in_one_buffer_are_both_applied(
         self, hass: HomeAssistant, entry_with_receiver
@@ -129,7 +129,7 @@ class TestFollowingTheRemote:
             remote_frame(celsius=28, fan=Acp35Fan.MEDIUM),
         )
         await hass.async_block_till_done()
-        state = hass.states.get(CLIMATE_ID)
+        state = state_of(hass, CLIMATE_ID)
         assert state.attributes[ATTR_TEMPERATURE] == 28
         assert state.attributes[ATTR_FAN_MODE] == "medium"
 
@@ -142,7 +142,7 @@ class TestFollowingTheRemote:
             remote_frame(mode=Acp35Mode.DRY, fan=Acp35Fan.LOW),
         )
         await hass.async_block_till_done()
-        state = hass.states.get(CLIMATE_ID)
+        state = state_of(hass, CLIMATE_ID)
         assert state.state == HVACMode.DRY
         assert state.attributes[ATTR_FAN_MODE] == "low"
 
@@ -186,14 +186,14 @@ class TestFollowingTheRemote:
 
         state = entry_with_receiver.runtime_data.state
         assert state.fan_by_mode[Acp35Mode.DRY] is Acp35Fan.LOW
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_FAN_MODE] == "low"
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_FAN_MODE] == "low"
 
     async def test_temperature_is_followed(
         self, hass: HomeAssistant, entry_with_receiver
     ) -> None:
         deliver(hass, entry_with_receiver, remote_frame(celsius=29))
         await hass.async_block_till_done()
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 29
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 29
 
     @pytest.mark.usefixtures("entity_registry_enabled_by_default")
     async def test_timer_is_followed(
@@ -202,7 +202,7 @@ class TestFollowingTheRemote:
         """The read-out is disabled by default, so this enables it."""
         deliver(hass, entry_with_receiver, remote_frame(timer_hours=8))
         await hass.async_block_till_done()
-        assert float(hass.states.get(TIMER_ID).state) == 8
+        assert float(state_of(hass, TIMER_ID).state) == 8
 
     @pytest.mark.usefixtures("entity_registry_enabled_by_default")
     async def test_a_followed_timer_is_cancelled_by_our_next_frame(
@@ -218,7 +218,7 @@ class TestFollowingTheRemote:
         """
         deliver(hass, entry_with_receiver, remote_frame(timer_hours=8))
         await hass.async_block_till_done()
-        assert float(hass.states.get(TIMER_ID).state) == 8
+        assert float(state_of(hass, TIMER_ID).state) == 8
 
         await hass.services.async_call(
             CLIMATE_DOMAIN,
@@ -229,7 +229,7 @@ class TestFollowingTheRemote:
         command = last_command(send_command)
         assert command.timer_hours == 0
         assert command.timer_off_delay is False
-        assert float(hass.states.get(TIMER_ID).state) == 0
+        assert float(state_of(hass, TIMER_ID).state) == 0
 
     async def test_a_fahrenheit_frame_keeps_its_own_pairing(
         self, hass: HomeAssistant, entry_with_receiver, send_command: AsyncMock
@@ -285,13 +285,13 @@ class TestIgnoredSignals:
     async def test_foreign_signals_are_ignored(
         self, hass: HomeAssistant, entry_with_receiver, description, timings
     ) -> None:
-        before = hass.states.get(CLIMATE_ID).state
+        before = state_of(hass, CLIMATE_ID).state
         handle_signal(
             entry_with_receiver.runtime_data,
             InfraredReceivedSignal(timings=timings, modulation=38000),
         )
         await hass.async_block_till_done()
-        assert hass.states.get(CLIMATE_ID).state == before, description
+        assert state_of(hass, CLIMATE_ID).state == before, description
 
     async def test_a_corrupt_frame_is_ignored(
         self, hass: HomeAssistant, entry_with_receiver
@@ -299,14 +299,14 @@ class TestIgnoredSignals:
         """A frame whose checksum fails must not be applied."""
         timings = remote_frame(celsius=30).get_raw_timings()
         timings[3] = -1928  # flip a bit in b0, breaking the preamble and checksum
-        before = hass.states.get(CLIMATE_ID).attributes[ATTR_TEMPERATURE]
+        before = state_of(hass, CLIMATE_ID).attributes[ATTR_TEMPERATURE]
 
         handle_signal(
             entry_with_receiver.runtime_data,
             InfraredReceivedSignal(timings=timings, modulation=38000),
         )
         await hass.async_block_till_done()
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_TEMPERATURE] == before
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_TEMPERATURE] == before
 
     async def test_a_capture_missing_its_leading_mark_still_decodes(
         self, hass: HomeAssistant, entry_with_receiver
@@ -318,7 +318,7 @@ class TestIgnoredSignals:
             InfraredReceivedSignal(timings=timings, modulation=38000),
         )
         await hass.async_block_till_done()
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 26
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 26
 
 
 class TestSubscription:
@@ -387,7 +387,7 @@ class TestAgainstARealReceiver:
         receiver.inject(remote_frame(celsius=27, fan=Acp35Fan.LOW).get_raw_timings())
         await hass.async_block_till_done()
 
-        state = hass.states.get(CLIMATE_ID)
+        state = state_of(hass, CLIMATE_ID)
         assert state.attributes[ATTR_TEMPERATURE] == 27
         assert state.attributes[ATTR_FAN_MODE] == "low"
 
@@ -438,7 +438,7 @@ class TestWithoutAReceiver:
     ) -> None:
         assert entry.data.get(CONF_RECEIVER) is None
         assert entry.runtime_data.receiver_entity_id is None
-        assert hass.states.get(CLIMATE_ID).state != "unavailable"
+        assert state_of(hass, CLIMATE_ID).state != "unavailable"
 
     async def test_control_is_unaffected(
         self, hass: HomeAssistant, entry, send_command: AsyncMock
@@ -460,7 +460,7 @@ class TestWithoutAReceiver:
     ) -> None:
         hass.states.async_set(EMITTER_ID, "unavailable")
         await hass.async_block_till_done()
-        assert hass.states.get(CLIMATE_ID).state == "unavailable"
+        assert state_of(hass, CLIMATE_ID).state == "unavailable"
 
 
 class TestFlagsAreNotFollowed:
@@ -515,7 +515,7 @@ class TestOwnEchoIsIgnored:
         deliver(hass, entry_with_receiver, last_command(send_command))
 
         await self._set(hass, SERVICE_SET_HVAC_MODE, hvac_mode=HVACMode.COOL)
-        attributes = hass.states.get(CLIMATE_ID).attributes
+        attributes = state_of(hass, CLIMATE_ID).attributes
         assert attributes[ATTR_TEMPERATURE] == 20
         assert attributes[ATTR_FAN_MODE] == "medium"
 
@@ -525,7 +525,7 @@ class TestOwnEchoIsIgnored:
         """The guard must not deafen us to the remote it exists to follow."""
         await self._set(hass, SERVICE_SET_TEMPERATURE, temperature=20)
         deliver(hass, entry_with_receiver, remote_frame(celsius=27))
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 27
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 27
 
     async def test_the_window_expires(
         self, hass: HomeAssistant, entry_with_receiver, send_command: AsyncMock
@@ -542,7 +542,7 @@ class TestOwnEchoIsIgnored:
         )
 
         deliver(hass, entry_with_receiver, sent)
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 20
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 20
 
     async def test_a_press_merged_with_our_echo_is_not_lost(
         self, hass: HomeAssistant, entry_with_receiver, send_command: AsyncMock
@@ -560,7 +560,7 @@ class TestOwnEchoIsIgnored:
         deliver(hass, entry_with_receiver, echo, remote_frame(celsius=28))
         await hass.async_block_till_done()
 
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 28
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 28
 
     async def test_our_echo_behind_a_press_is_still_ignored(
         self, hass: HomeAssistant, entry_with_receiver, send_command: AsyncMock
@@ -577,7 +577,7 @@ class TestOwnEchoIsIgnored:
         deliver(hass, entry_with_receiver, remote_frame(celsius=25), echo)
         await hass.async_block_till_done()
 
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 25
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 25
 
     async def test_an_earlier_echo_is_still_recognised(
         self, hass: HomeAssistant, entry_with_receiver, send_command: AsyncMock
@@ -596,4 +596,4 @@ class TestOwnEchoIsIgnored:
         deliver(hass, entry_with_receiver, first)
         deliver(hass, entry_with_receiver, second)
 
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 26
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 26

@@ -40,7 +40,7 @@ from custom_components.stiebel_eltron_ir.devices.acp35.protocol import (
     MIN_FAHRENHEIT,
 )
 
-from .conftest import CLIMATE_ID, last_command
+from .conftest import CLIMATE_ID, last_command, state_of
 from .test_select import UNIT_ID, select
 
 
@@ -56,9 +56,7 @@ async def set_temperature(hass: HomeAssistant, value: float) -> None:
 
 def card(hass: HomeAssistant) -> dict:
     """Return what the card shows, after Home Assistant's own conversion."""
-    state = hass.states.get(CLIMATE_ID)
-    assert state is not None, f"{CLIMATE_ID} is not in the state machine"
-    return state.attributes
+    return state_of(hass, CLIMATE_ID).attributes
 
 
 class TestTheScaleFollowsTheProfile:
@@ -276,6 +274,5 @@ class TestCelsiusPairing:
 
         assert before[:7] == after[:7], "b0..b6 unchanged"
         assert card(hass)[ATTR_TEMPERATURE] == 22, "the card is unmoved too"
-        unit = hass.states.get(UNIT_ID)
-        assert unit is not None, f"{UNIT_ID} is not in the state machine"
+        unit = state_of(hass, UNIT_ID)
         assert unit.state == "fahrenheit"

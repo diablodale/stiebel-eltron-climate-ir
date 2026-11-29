@@ -36,7 +36,7 @@ from custom_components.stiebel_eltron_ir.devices.acp35.state import (
     Acp35State,
 )
 
-from .conftest import CLIMATE_ID, last_command
+from .conftest import CLIMATE_ID, last_command, state_of
 
 
 async def call(hass: HomeAssistant, service: str, **data) -> None:
@@ -57,10 +57,10 @@ class TestSetup:
 
     async def test_assumed_state(self, hass: HomeAssistant, entry) -> None:
         # IR is one way; the unit never reports back.
-        assert hass.states.get(CLIMATE_ID).attributes["assumed_state"] is True
+        assert state_of(hass, CLIMATE_ID).attributes["assumed_state"] is True
 
     async def test_offers_no_heat_mode(self, hass: HomeAssistant, entry) -> None:
-        modes = hass.states.get(CLIMATE_ID).attributes["hvac_modes"]
+        modes = state_of(hass, CLIMATE_ID).attributes["hvac_modes"]
         assert HVACMode.HEAT not in modes
         assert set(modes) == {
             HVACMode.OFF,
@@ -71,14 +71,14 @@ class TestSetup:
         }
 
     async def test_temperature_bounds(self, hass: HomeAssistant, entry) -> None:
-        attributes = hass.states.get(CLIMATE_ID).attributes
+        attributes = state_of(hass, CLIMATE_ID).attributes
         assert attributes["min_temp"] == 17
         assert attributes["max_temp"] == 30
         assert attributes["target_temp_step"] == 1
 
     async def test_fan_modes_exclude_auto(self, hass: HomeAssistant, entry) -> None:
         # The nibble can hold a fourth value; the appliance has no fourth speed.
-        assert hass.states.get(CLIMATE_ID).attributes["fan_modes"] == [
+        assert state_of(hass, CLIMATE_ID).attributes["fan_modes"] == [
             "low",
             "medium",
             "high",
@@ -104,7 +104,7 @@ class TestTransmission:
         command = last_command(send_command)
         assert command.power is False
         assert command.mode is Acp35Mode.DRY, "the remote keeps the mode in b6"
-        assert hass.states.get(CLIMATE_ID).state == HVACMode.OFF
+        assert state_of(hass, CLIMATE_ID).state == HVACMode.OFF
 
     async def test_turn_on_and_off(
         self, hass: HomeAssistant, entry, send_command: AsyncMock
@@ -388,7 +388,7 @@ class TestRestore:
         await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
 
-        assert hass.states.get(CLIMATE_ID).state == HVACMode.DRY
+        assert state_of(hass, CLIMATE_ID).state == HVACMode.DRY
 
         # Assert through the transmitted frame rather than the attributes: the
         # card hides the temperature outside cool, so reading it back from the
@@ -462,7 +462,7 @@ class TestDryForcesLowFan:
         await call(hass, SERVICE_SET_FAN_MODE, **{ATTR_FAN_MODE: "high"})
         await call(hass, SERVICE_SET_HVAC_MODE, **{ATTR_HVAC_MODE: HVACMode.DRY})
 
-        attributes = hass.states.get(CLIMATE_ID).attributes
+        attributes = state_of(hass, CLIMATE_ID).attributes
         assert attributes[ATTR_FAN_MODE] == "low"
         assert attributes[ATTR_FAN_MODE] in attributes["fan_modes"]
         assert last_command(send_command).fan is Acp35Fan.LOW
@@ -482,7 +482,7 @@ class TestDryForcesLowFan:
         await call(hass, SERVICE_SET_HVAC_MODE, **{ATTR_HVAC_MODE: HVACMode.COOL})
 
         assert last_command(send_command).fan is Acp35Fan.MEDIUM
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_FAN_MODE] == "medium"
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_FAN_MODE] == "medium"
 
     async def test_leaving_dry_restores_the_chosen_speed(
         self, hass: HomeAssistant, entry, send_command: AsyncMock
@@ -495,7 +495,7 @@ class TestDryForcesLowFan:
         command = last_command(send_command)
         assert command.mode is Acp35Mode.COOL
         assert command.fan is Acp35Fan.HIGH
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_FAN_MODE] == "high"
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_FAN_MODE] == "high"
 
 
 class TestFanSpeedIsStoredPerMode:
@@ -548,7 +548,7 @@ class TestFanSpeedIsStoredPerMode:
         await call(hass, SERVICE_SET_HVAC_MODE, **{ATTR_HVAC_MODE: HVACMode.COOL})
 
         assert last_command(send_command).fan is Acp35Fan.MEDIUM
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_FAN_MODE] == "medium"
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_FAN_MODE] == "medium"
 
         await call(hass, SERVICE_SET_HVAC_MODE, **{ATTR_HVAC_MODE: HVACMode.FAN_ONLY})
         assert last_command(send_command).fan is Acp35Fan.LOW
@@ -559,7 +559,7 @@ class TestFanSpeedIsStoredPerMode:
     ) -> None:
         """Auto and fan-only accept every speed; only dry is restricted."""
         await call(hass, SERVICE_SET_HVAC_MODE, **{ATTR_HVAC_MODE: mode})
-        assert hass.states.get(CLIMATE_ID).attributes["fan_modes"] == [
+        assert state_of(hass, CLIMATE_ID).attributes["fan_modes"] == [
             "low",
             "medium",
             "high",
@@ -612,7 +612,7 @@ class TestOnlyCoolHasASetpoint:
         await call(hass, SERVICE_SET_HVAC_MODE, **{ATTR_HVAC_MODE: HVACMode.COOL})
 
         assert last_command(send_command).celsius == 28
-        assert hass.states.get(CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 28
+        assert state_of(hass, CLIMATE_ID).attributes[ATTR_TEMPERATURE] == 28
 
     async def test_the_setpoint_is_kept_while_a_pinned_mode_is_selected(
         self, hass: HomeAssistant, entry, send_command: AsyncMock
@@ -683,7 +683,7 @@ class TestModeDependentControls:
         self, hass: HomeAssistant, entry, send_command: AsyncMock, mode, adjustable
     ) -> None:
         await call(hass, SERVICE_SET_HVAC_MODE, **{ATTR_HVAC_MODE: mode})
-        attributes = hass.states.get(CLIMATE_ID).attributes
+        attributes = state_of(hass, CLIMATE_ID).attributes
         assert (ATTR_TEMPERATURE in attributes) is adjustable
 
     @pytest.mark.parametrize(
@@ -700,7 +700,7 @@ class TestModeDependentControls:
     ) -> None:
         # The manual states auto takes a fan speed, so only dry is restricted.
         await call(hass, SERVICE_SET_HVAC_MODE, **{ATTR_HVAC_MODE: mode})
-        assert hass.states.get(CLIMATE_ID).attributes["fan_modes"] == expected
+        assert state_of(hass, CLIMATE_ID).attributes["fan_modes"] == expected
 
     async def test_setting_temperature_outside_cool_is_refused(
         self, hass: HomeAssistant, entry, send_command: AsyncMock
@@ -740,7 +740,7 @@ class TestPoweredOffIgnoresControls:
         self, hass: HomeAssistant, entry, send_command: AsyncMock
     ) -> None:
         await call(hass, SERVICE_SET_HVAC_MODE, **{ATTR_HVAC_MODE: HVACMode.OFF})
-        attributes = hass.states.get(CLIMATE_ID).attributes
+        attributes = state_of(hass, CLIMATE_ID).attributes
         assert ATTR_TEMPERATURE not in attributes
         assert attributes.get("fan_modes") is None
 

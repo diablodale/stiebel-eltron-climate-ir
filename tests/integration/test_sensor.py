@@ -21,7 +21,7 @@ from homeassistant.const import ATTR_ENTITY_ID, ATTR_FRIENDLY_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from .conftest import CLIMATE_ID, TIMER_ID, last_command
+from .conftest import CLIMATE_ID, TIMER_ID, last_command, state_of
 
 
 class TestItIsOutOfTheWay:
@@ -64,18 +64,18 @@ class TestWhenEnabled:
         entry.runtime_data.state.timer_hours = 6
         entry.runtime_data.async_notify()
         await hass.async_block_till_done()
-        assert hass.states.get(TIMER_ID).state == "6"
+        assert state_of(hass, TIMER_ID).state == "6"
 
     async def test_it_reads_zero_with_no_timer(
         self, hass: HomeAssistant, entry, send_command: AsyncMock
     ) -> None:
-        assert hass.states.get(TIMER_ID).state == "0"
+        assert state_of(hass, TIMER_ID).state == "0"
 
     async def test_it_is_named_for_what_it_reports(
         self, hass: HomeAssistant, entry, send_command: AsyncMock
     ) -> None:
         """Not "Timer": nothing here sets one, and the value can be stale."""
-        assert hass.states.get(TIMER_ID).attributes[ATTR_FRIENDLY_NAME] == (
+        assert state_of(hass, TIMER_ID).attributes[ATTR_FRIENDLY_NAME] == (
             "Stiebel Eltron ACP 35 Last known timer"
         )
 
@@ -90,7 +90,7 @@ class TestWhenEnabled:
         entry.runtime_data.state.timer_hours = 6
         entry.runtime_data.async_notify()
         await hass.async_block_till_done()
-        assert hass.states.get(TIMER_ID).state == "6"
+        assert state_of(hass, TIMER_ID).state == "6"
 
         await hass.services.async_call(
             CLIMATE_DOMAIN,
@@ -99,16 +99,16 @@ class TestWhenEnabled:
             blocking=True,
         )
         assert last_command(send_command).timer_hours == 0
-        assert hass.states.get(TIMER_ID).state == "0"
+        assert state_of(hass, TIMER_ID).state == "0"
 
     async def test_it_is_measured_in_hours(
         self, hass: HomeAssistant, entry, send_command: AsyncMock
     ) -> None:
-        attributes = hass.states.get(TIMER_ID).attributes
+        attributes = state_of(hass, TIMER_ID).attributes
         assert attributes["unit_of_measurement"] == "h"
 
     async def test_it_follows_the_emitter_availability(
         self, hass: HomeAssistant, entry, send_command: AsyncMock
     ) -> None:
-        assert hass.states.get(TIMER_ID).state != "unavailable"
-        assert hass.states.get(CLIMATE_ID).state != "unavailable"
+        assert state_of(hass, TIMER_ID).state != "unavailable"
+        assert state_of(hass, CLIMATE_ID).state != "unavailable"

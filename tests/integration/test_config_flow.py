@@ -18,7 +18,7 @@ from custom_components.stiebel_eltron_ir.const import (
     MODEL_ACP35,
 )
 
-from .conftest import CLIMATE_ID, EMITTER_ID
+from .conftest import CLIMATE_ID, EMITTER_ID, state_of
 
 RECEIVER_ID = "infrared.test_receiver"
 
@@ -216,7 +216,7 @@ class TestWithoutAReceiver:
     async def test_entities_are_available(
         self, hass: HomeAssistant, entry, send_command: AsyncMock
     ) -> None:
-        assert hass.states.get(CLIMATE_ID).state != "unavailable"
+        assert state_of(hass, CLIMATE_ID).state != "unavailable"
 
 
 class TestReconfigure:
@@ -264,7 +264,7 @@ class TestReconfigure:
         assert result["reason"] == "reconfigure_successful"
         assert entry.entry_id == entry_id, "a new entry would have a new store"
         assert entry.data[CONF_RECEIVER] == RECEIVER_ID
-        assert hass.states.get(CLIMATE_ID).attributes["temperature"] == 19
+        assert state_of(hass, CLIMATE_ID).attributes["temperature"] == 19
 
     async def test_clearing_the_receiver_removes_it(
         self, hass: HomeAssistant, emitter: str, send_command: AsyncMock
@@ -379,7 +379,7 @@ class TestUnload:
     async def test_unload(self, hass: HomeAssistant, entry) -> None:
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
-        assert hass.states.get(CLIMATE_ID).state == "unavailable"
+        assert state_of(hass, CLIMATE_ID).state == "unavailable"
 
 
 class TestEmitterAvailability:
@@ -390,4 +390,4 @@ class TestEmitterAvailability:
     ) -> None:
         hass.states.async_set(EMITTER_ID, "unavailable")
         await hass.async_block_till_done()
-        assert hass.states.get(CLIMATE_ID).state == "unavailable"
+        assert state_of(hass, CLIMATE_ID).state == "unavailable"

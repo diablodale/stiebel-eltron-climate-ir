@@ -18,7 +18,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant.components.climate import DOMAIN as CLIMATE_DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -94,6 +94,19 @@ async def entry(
     )
     send_command.reset_mock()
     return config_entry
+
+
+def state_of(hass: HomeAssistant, entity_id: str) -> State:
+    """Return an entity's state, failing the test if the entity has none.
+
+    `hass.states.get` returns None for an unknown entity, and reading an attribute
+    off that fails with an AttributeError that does not name the entity. A test
+    that expects the entity to be absent asserts `hass.states.get(...) is None`
+    directly instead.
+    """
+    state = hass.states.get(entity_id)
+    assert state is not None, f"{entity_id} is not in the state machine"
+    return state
 
 
 def last_command(send_command: AsyncMock):
